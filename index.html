@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Beluga Shop CO | Tienda Oficial</title>
+    <style>
+        :root {
+            --primary: #1e272e;
+            --accent: #5f27cd;
+            --success: #25d366;
+            --light: #f1f2f6;
+            --white: #ffffff;
+            --shadow: 0 12px 40px rgba(0,0,0,0.15);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', sans-serif; }
+        body { background-color: var(--light); color: var(--primary); overflow-x: hidden; scroll-behavior: smooth; }
+
+        /* MODALES DE AUTENTICACIÓN */
+        .auth-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.85); z-index: 5000;
+            display: none; align-items: center; justify-content: center;
+            backdrop-filter: blur(5px);
+        }
+        .auth-card {
+            background: white; padding: 35px; border-radius: 25px;
+            width: 90%; max-width: 400px; text-align: center;
+            box-shadow: var(--shadow); position: relative;
+        }
+        .auth-card input {
+            width: 100%; padding: 14px; margin: 8px 0;
+            border: 2px solid #eee; border-radius: 12px; outline: none;
+        }
+        .btn-auth {
+            width: 100%; padding: 14px; background: var(--accent);
+            color: white; border: none; border-radius: 12px;
+            font-weight: bold; cursor: pointer; margin-top: 10px;
+        }
+
+        /* HEADER */
+        header {
+            background: rgba(255, 255, 255, 0.95); padding: 1rem 8%;
+            position: fixed; width: 100%; top: 0; z-index: 1000;
+            display: flex; justify-content: space-between; align-items: center;
+            backdrop-filter: blur(15px); border-bottom: 1px solid #ddd;
+        }
+
+        /* ANIMACIONES REVEAL */
+        .reveal { opacity: 0; transform: translateY(30px); transition: all 0.8s ease-out; }
+        .reveal.active { opacity: 1; transform: translateY(0); }
+
+        /* HERO & TIENDA */
+        .hero { height: 50vh; display: flex; align-items: center; justify-content: center; text-align: center; padding-top: 80px; }
+        .hero-img { width: 120px; height: 120px; border-radius: 50%; border: 5px solid white; box-shadow: var(--shadow); animation: float 3s infinite ease-in-out; }
+        @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+
+        .container { padding: 3rem 8%; }
+        .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 2.5rem; }
+        .card { background: white; border-radius: 20px; padding: 20px; border: 1px solid #eee; transition: 0.4s; display: flex; flex-direction: column; }
+        .card:hover { transform: translateY(-10px); box-shadow: var(--shadow); }
+        .prod-img { width: 100%; height: 220px; object-fit: contain; }
+
+        /* --- DISEÑO DEL CARRITO (RESTAURADO) --- */
+        .cart-panel { 
+            position: fixed; top: 0; right: -450px; 
+            width: 100%; max-width: 400px; height: 100%; 
+            background: white; z-index: 2000; padding: 2.5rem; 
+            transition: 0.5s cubic-bezier(0.165, 0.84, 0.44, 1); 
+            display: flex; flex-direction: column; 
+            box-shadow: -10px 0 50px rgba(0,0,0,0.1);
+        }
+        .cart-panel.active { right: 0; }
+        
+        .cart-items { flex: 1; overflow-y: auto; margin-top: 1.5rem; }
+        
+        .cart-item { 
+            display: flex; justify-content: space-between; align-items: center; 
+            padding: 1.2rem 0; border-bottom: 1px solid #f1f1f1; 
+        }
+        .cart-item-info strong { display: block; font-size: 0.95rem; }
+        .cart-item-info span { color: var(--accent); font-weight: bold; font-size: 0.85rem; }
+        
+        .btn-remove {
+            background: none; border: none; color: #ff4757; 
+            cursor: pointer; font-size: 0.8rem; font-weight: bold;
+            padding: 5px; transition: 0.2s;
+        }
+        .btn-remove:hover { opacity: 0.7; }
+
+        .overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.4); z-index: 1500; display: none; }
+        .overlay.active { display: block; }
+
+        #payment-modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); z-index: 4000; display: none; align-items: center; justify-content: center; }
+    </style>
+</head>
+<body>
+
+    <div class="auth-overlay" id="auth-modal">
+        <div class="auth-card" id="login-view">
+            <button onclick="closeAuth()" style="position:absolute; right:20px; top:15px; border:none; background:none; cursor:pointer;">✕</button>
+            <h2 style="margin-bottom: 15px;">Iniciar Sesión</h2>
+            <input type="text" id="login-user" placeholder="Usuario">
+            <input type="password" id="login-pass" placeholder="Contraseña">
+            <button class="btn-auth" onclick="handleLogin()">Entrar</button>
+            <p style="margin-top:15px; font-size:0.8rem; cursor:pointer;" onclick="toggleAuthViews()">¿No tienes cuenta? Regístrate</p>
+        </div>
+
+        <div class="auth-card" id="register-view" style="display: none;">
+            <button onclick="closeAuth()" style="position:absolute; right:20px; top:15px; border:none; background:none; cursor:pointer;">✕</button>
+            <h2 style="margin-bottom: 15px;">Crear Cuenta</h2>
+            <input type="text" id="reg-user" placeholder="Nuevo Usuario">
+            <input type="password" id="reg-pass" placeholder="Nueva Contraseña">
+            <button class="btn-auth" onclick="handleRegister()" style="background: var(--success);">Registrar</button>
+            <p style="margin-top:15px; font-size:0.8rem; cursor:pointer;" onclick="toggleAuthViews()">Ya tengo cuenta</p>
+        </div>
+    </div>
+
+    <header>
+        <div style="font-weight: 900; font-size: 1.4rem;">BELUGA <span style="color:var(--accent)">CO</span></div>
+        <div style="display: flex; gap: 20px; align-items: center;">
+            <span id="user-display" style="font-size: 0.8rem; font-weight: bold;"></span>
+            <div onclick="toggleCart()" style="cursor:pointer; position:relative; font-size: 1.5rem;">
+                🛒 <span id="count" style="position:absolute; top:-5px; right:-5px; background:var(--accent); color:white; padding:2px 6px; border-radius:50%; font-size:0.7rem;">0</span>
+            </div>
+            <button id="logout-btn" onclick="logout()" style="display:none; background:none; border:1px solid #ccc; padding:4px 8px; border-radius:5px; cursor:pointer; font-size:0.7rem;">Salir</button>
+        </div>
+    </header>
+
+    <div class="overlay" id="overlay" onclick="toggleCart()"></div>
+
+    <section class="hero">
+        <div class="reveal active">
+            <img src="beluga_main.jpg" class="hero-img">
+            <h1 style="font-size: 2.5rem; margin-top: 15px;">Beluga Official Shop</h1>
+        </div>
+    </section>
+
+    <section class="story reveal" style="padding: 4rem 10%; background: white; text-align: center;">
+        <h2>Elegancia sin límites</h2>
+        <p>Explora la colección. Inicia sesión para gestionar tu carrito y finalizar tus compras.</p>
+    </section>
+
+    <div class="container">
+        <div class="grid" id="product-grid"></div>
+    </div>
+
+    <div class="cart-panel" id="cart-panel">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+            <h2 style="font-size: 1.8rem; letter-spacing: -1px;">Tu Carrito</h2>
+            <button onclick="toggleCart()" style="border:none; background:none; font-size:1.5rem; cursor:pointer;">✕</button>
+        </div>
+        
+        <div class="cart-items" id="cart-list">
+            </div>
+
+        <div style="border-top: 2px solid #eee; padding-top: 1.5rem;">
+            <div style="display:flex; justify-content:space-between; font-size: 1.4rem; font-weight: 800;">
+                <span>Total:</span>
+                <span id="total-price">$0</span>
+            </div>
+            <button onclick="processCheckout()" style="width:100%; padding:15px; background:var(--accent); color:white; border:none; border-radius:12px; margin-top:1.5rem; font-weight:bold; cursor:pointer;">FINALIZAR COMPRA</button>
+        </div>
+    </div>
+
+    <div id="payment-modal">
+        <div class="auth-card">
+            <h2>Pagar: <span id="pay-total">$0</span></h2>
+            <div style="background:#ff007a; color:white; padding:15px; border-radius:12px; margin:10px 0; cursor:pointer; font-weight:bold;" onclick="alert('Nequi...')">Nequi</div>
+            <div style="background:#1a1f71; color:white; padding:15px; border-radius:12px; margin:10px 0; cursor:pointer; font-weight:bold;" onclick="alert('Visa/Mastercard...')">Tarjetas</div>
+            <div style="background:#25d366; color:white; padding:15px; border-radius:12px; margin:10px 0; cursor:pointer; font-weight:bold;" onclick="sendWhatsApp()">WhatsApp</div>
+            <button onclick="document.getElementById('payment-modal').style.display='none'" style="margin-top:10px; border:none; background:none; color:#999; cursor:pointer;">Cerrar</button>
+        </div>
+    </div>
+
+    <script>
+        let currentUser = localStorage.getItem('activeUser') || null;
+        let cart = [];
+
+        window.onload = () => {
+            updateUI();
+            renderProducts();
+        };
+
+        function updateUI() {
+            const userDisp = document.getElementById('user-display');
+            const logoutBtn = document.getElementById('logout-btn');
+            if(currentUser) {
+                userDisp.innerText = `Hola, ${currentUser} 🐾`;
+                logoutBtn.style.display = "block";
+            } else {
+                userDisp.innerText = "";
+                logoutBtn.style.display = "none";
+            }
+        }
+
+        // --- AUTH ---
+        function openAuth() { document.getElementById('auth-modal').style.display = "flex"; }
+        function closeAuth() { document.getElementById('auth-modal').style.display = "none"; }
+        function toggleAuthViews() {
+            const loginV = document.getElementById('login-view');
+            const regV = document.getElementById('register-view');
+            loginV.style.display = loginV.style.display === "none" ? "block" : "none";
+            regV.style.display = regV.style.display === "none" ? "block" : "none";
+        }
+
+        function handleRegister() {
+            const user = document.getElementById('reg-user').value;
+            const pass = document.getElementById('reg-pass').value;
+            if(!user || !pass) return alert("Completa los datos");
+            localStorage.setItem(`user_${user}`, pass);
+            alert("Cuenta creada. Ya puedes iniciar sesión.");
+            toggleAuthViews();
+        }
+
+        function handleLogin() {
+            const user = document.getElementById('login-user').value;
+            const pass = document.getElementById('login-pass').value;
+            if(localStorage.getItem(`user_${user}`) === pass) {
+                currentUser = user;
+                localStorage.setItem('activeUser', user);
+                closeAuth();
+                updateUI();
+            } else { alert("Error de credenciales"); }
+        }
+
+        function logout() { localStorage.removeItem('activeUser'); location.reload(); }
+
+        // --- TIENDA ---
+        const products = [
+            { id: 1, name: "Termo 'Beluga' Inox", price: 68000, img: "termo.jpg", desc: "Acero inoxidable premium." },
+            { id: 2, name: "Camiseta Polite White", price: 55000, img: "camisa.jpg.webp", desc: "100% Algodón peinado." },
+            { id: 3, name: "Hoodie Gato Educado", price: 125000, img: "hoodie.webp", desc: "Tela térmica de alta calidad." },
+            { id: 4, name: "Gorra Trucker Oficial", price: 42000, img: "gorra.jpg", desc: "Bordado de alta definición." },
+            { id: 5, name: "Mug Cerámica Beluga", price: 35000, img: "mug.webp", desc: "Apto para microondas." },
+            { id: 6, name: "Mousepad Gamer XL", price: 79000, img: "mausepad.webp", desc: "Superficie de alta precisión." }
+        ];
+
+        function renderProducts() {
+            const grid = document.getElementById('product-grid');
+            grid.innerHTML = '';
+            products.forEach(p => {
+                grid.innerHTML += `
+                    <div class="card reveal">
+                        <img src="${p.img}" class="prod-img">
+                        <h3 style="margin-top:15px;">${p.name}</h3>
+                        <p style="color:#777; font-size:0.8rem; flex-grow:1; margin:5px 0;">${p.desc}</p>
+                        <p style="font-weight:800; color:var(--accent); margin:10px 0;">$${p.price.toLocaleString('es-CO')}</p>
+                        <button onclick="addToCart(${p.id})" style="width:100%; padding:12px; background:var(--primary); color:white; border:none; border-radius:10px; cursor:pointer; font-weight:bold;">Añadir al Carrito</button>
+                    </div>`;
+            });
+            initScrollReveal();
+        }
+
+        function addToCart(id) {
+            if(!currentUser) { openAuth(); return; }
+            cart.push(products.find(p => p.id === id));
+            updateCart();
+            if(!document.getElementById('cart-panel').classList.contains('active')) toggleCart();
+        }
+
+        // --- FUNCION DE QUITAR PRODUCTOS ---
+        function removeFromCart(index) {
+            cart.splice(index, 1);
+            updateCart();
+        }
+
+        function updateCart() {
+            const list = document.getElementById('cart-list');
+            let total = 0;
+            list.innerHTML = cart.length === 0 ? '<p style="text-align:center; color:#999; margin-top:20px;">Tu carrito está vacío</p>' : '';
+            
+            cart.forEach((item, index) => {
+                total += item.price;
+                list.innerHTML += `
+                    <div class="cart-item">
+                        <div class="cart-item-info">
+                            <strong>${item.name}</strong>
+                            <span>$${item.price.toLocaleString('es-CO')}</span>
+                        </div>
+                        <button class="btn-remove" onclick="removeFromCart(${index})">Quitar</button>
+                    </div>`;
+            });
+            document.getElementById('count').innerText = cart.length;
+            document.getElementById('total-price').innerText = `$${total.toLocaleString('es-CO')}`;
+        }
+
+        function toggleCart() {
+            document.getElementById('cart-panel').classList.toggle('active');
+            document.getElementById('overlay').classList.toggle('active');
+        }
+
+        function processCheckout() {
+            if(cart.length === 0) return alert("Carrito vacío");
+            document.getElementById('pay-total').innerText = document.getElementById('total-price').innerText;
+            document.getElementById('payment-modal').style.display = 'flex';
+        }
+
+        function sendWhatsApp() {
+            const phone = "573000000000";
+            let msg = `Pedido de ${currentUser}:\n`;
+            cart.forEach(i => msg += `- ${i.name}\n`);
+            msg += `Total: ${document.getElementById('pay-total').innerText}`;
+            window.open(`https://wa.me/${phone}?text=${encodeURIComponent(msg)}`, '_blank');
+        }
+
+        function initScrollReveal() {
+            const observer = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) entry.target.classList.add('active');
+                    else entry.target.classList.remove('active');
+                });
+            }, { threshold: 0.1 });
+            document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+        }
+    </script>
+</body>
+</html>
